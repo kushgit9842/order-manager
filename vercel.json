@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/:endpoint(studio|bookings|services)", "destination": "/api?route=:endpoint" },
+    { "source": "/api/:endpoint(bookings|services)/:id", "destination": "/api?route=:endpoint/:id" },
+    { "source": "/api/bookings/:id/payment", "destination": "/api?route=bookings/:id/payment" }
+  ]
+}

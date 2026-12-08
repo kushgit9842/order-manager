@@ -145,5 +145,3 @@ textarea{min-height:80px;resize:vertical}
   .panel{padding:13px}.workspace{gap:13px}.section-head h2{font-size:1.43rem}.row-tail strong{font-size:.86rem}
   .modal-head,.modal-body{padding:13px}.fields{gap:9px}.toast{left:13px;right:13px;bottom:74px}
 }
-
-.topbar-actions{display:flex;gap:8px;align-items:center}
