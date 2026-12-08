@@ -178,6 +178,18 @@ function bookingResults() {
   if (!bookings.length) return count + empty('No matching orders', 'Try adjusting your filters.');
   return count + bookings.map(booking => bookingRow(booking)).join('');
 }
+
+function orderDateFilter(label, id, value) {
+  return `<label class="date-filter" for="${id}">
+    <span id="${id}-label">${label}</span>
+    <span class="date-filter-display" aria-hidden="true">
+      <span class="${value ? '' : 'muted'}">${value ? longDate(value) : 'Select date'}</span>
+      ${icon('calendar')}
+    </span>
+    <input type="date" id="${id}" aria-labelledby="${id}-label" min="2000-01-01" max="2099-12-31" value="${value}">
+  </label>`;
+}
+
 function bookingPage() {
   const selectedDay = selectedOrderDay();
   return `<div class="page-head"><div><h1>Orders</h1><p>Find orders by customer, date, or status.</p></div></div>
@@ -190,8 +202,8 @@ function bookingPage() {
         `<option ${status === state.status ? 'selected' : ''}>${status}</option>`).join('')}</select>
     </div>
     <div class="date-filters">
-      <label for="from-date">From<input type="date" id="from-date" min="2000-01-01" max="2099-12-31" value="${state.fromDate}"></label>
-      <label for="to-date">To<input type="date" id="to-date" min="2000-01-01" max="2099-12-31" value="${state.toDate}"></label>
+      ${orderDateFilter('From', 'from-date', state.fromDate)}
+      ${orderDateFilter('To', 'to-date', state.toDate)}
     </div><div id="booking-results">${bookingResults()}</div></section>
     ${calendar()}
   </div>`;
