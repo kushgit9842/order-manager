@@ -47,7 +47,8 @@ const state = {
   page: pageFromHash(),
   period: 'month',
   month: timeNow().date.slice(0, 7),
-  selectedDay: '',
+  fromDate: '',
+  toDate: '',
   query: '',
   status: 'All statuses',
 };
@@ -138,6 +139,7 @@ function calendar() {
   const mondayOffset = (first.getUTCDay() + 6) % 7;
   first.setUTCDate(1 - mondayOffset);
   const today = timeNow().date;
+  const selectedDay = selectedOrderDay();
   const counts = new Map();
   state.data.bookings.forEach(booking => {
     if (booking.status !== 'Cancelled') counts.set(booking.date, (counts.get(booking.date) ?? 0) + 1);
@@ -148,7 +150,7 @@ function calendar() {
     const date = day.toISOString().slice(0, 10);
     const count = counts.get(date) ?? 0;
     const classes = [date === today && 'today', !date.startsWith(state.month) && 'outside', count && 'has-bookings'].filter(Boolean).join(' ');
-    return `<button class="day ${classes}" data-action="day" data-id="${date}" aria-pressed="${state.selectedDay === date}" aria-label="${longDate(date)}, ${count} ${count === 1 ? 'order' : 'orders'}">${day.getUTCDate()}</button>`;
+    return `<button class="day ${classes}" data-action="day" data-id="${date}" aria-pressed="${selectedDay === date}" aria-label="${longDate(date)}, ${count} ${count === 1 ? 'order' : 'orders'}">${day.getUTCDate()}</button>`;
   }).join('');
   return `<section class="panel" aria-label="Order calendar">
     <div class="calendar-head"><button class="icon-button" data-action="previous-month" aria-label="Previous month">${icon('left')}</button>
@@ -157,25 +159,39 @@ function calendar() {
     </div><div class="calendar">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => '<span class="weekday">' + day + '</span>').join('')}${days}</div>
   </section>`;
 }
+function selectedOrderDay() {
+  return state.fromDate === state.toDate ? state.fromDate : '';
+}
+
 function bookingResults() {
+  const { fromDate, toDate } = state;
+  if (fromDate && toDate && fromDate > toDate) {
+    return '<p class="notice error" role="alert">Choose a To date on or after the From date.</p>';
+  }
   const query = state.query.trim().toLowerCase();
   const bookings = state.data.bookings.filter(booking =>
-    (!state.selectedDay || booking.date === state.selectedDay) &&
+    (!fromDate || booking.date >= fromDate) &&
+    (!toDate || booking.date <= toDate) &&
     (state.status === 'All statuses' || booking.status === state.status) &&
     (!query || [booking.name, booking.phone, booking.service_name].some(value => value.toLowerCase().includes(query))));
-  if (!bookings.length) return empty('No orders found', state.selectedDay ? 'Try another date or add an order for this day.' : 'Try another search or add an order.');
-  return bookings.map(booking => bookingRow(booking)).join('');
+  const count = `<p class="order-count muted" role="status">${bookings.length} ${bookings.length === 1 ? 'order' : 'orders'} found</p>`;
+  if (!bookings.length) return count + empty('No matching orders', 'Try adjusting your filters.');
+  return count + bookings.map(booking => bookingRow(booking)).join('');
 }
 function bookingPage() {
+  const selectedDay = selectedOrderDay();
   return `<div class="page-head"><div><h1>Orders</h1><p>Find orders by customer, date, or status.</p></div></div>
   <div class="workspace">
-    <section class="panel"><div class="panel-head"><h2>${state.selectedDay ? longDate(state.selectedDay) : 'All orders'}</h2>
-    ${state.selectedDay ? '<button class="plain" data-action="clear-day">Clear date</button>' : ''}</div>
+    <section class="panel"><div class="panel-head"><h2>${selectedDay ? longDate(selectedDay) : 'Order list'}</h2>
+    ${state.fromDate || state.toDate ? '<button class="plain" data-action="clear-dates">Clear dates</button>' : ''}</div>
     <div class="filters">
       <input type="search" id="search" value="${escape(state.query)}" aria-label="Search orders" placeholder="Search name, phone, or item">
       <select id="status-filter" aria-label="Order status">${['All statuses','Confirmed','Completed','Cancelled'].map(status =>
         `<option ${status === state.status ? 'selected' : ''}>${status}</option>`).join('')}</select>
-      <input type="date" id="date-filter" min="2000-01-01" max="2099-12-31" value="${state.selectedDay}" aria-label="Jump to order date">
+    </div>
+    <div class="date-filters">
+      <label for="from-date">From<input type="date" id="from-date" min="2000-01-01" max="2099-12-31" value="${state.fromDate}"></label>
+      <label for="to-date">To<input type="date" id="to-date" min="2000-01-01" max="2099-12-31" value="${state.toDate}"></label>
     </div><div id="booking-results">${bookingResults()}</div></section>
     ${calendar()}
   </div>`;
@@ -258,7 +274,7 @@ function bookingForm(booking) {
   <div class="fields">
     ${input('Customer name', 'name', booking?.name, 'required maxlength="100" autocomplete="off" autofocus')}
     ${input('Phone number', 'phone', booking?.phone, 'type="tel" maxlength="30" autocomplete="off"')}
-    ${input('Order date', 'date', booking?.date ?? (state.selectedDay || timeNow().date), 'type="date" required min="2000-01-01" max="2099-12-31"')}
+    ${input('Order date', 'date', booking?.date ?? (selectedOrderDay() || timeNow().date), 'type="date" required min="2000-01-01" max="2099-12-31"')}
     ${input('Start time', 'time', booking?.time, 'type="time" required')}
     <label class="full">Item<select name="service_id" required><option value="">Choose an item</option>${serviceOptions}</select></label>
     ${input('Agreed amount (₹)', 'price', booking ? booking.price / 100 : '', 'type="number" required min="0.01" max="1000000" step="0.01"')}
@@ -351,15 +367,15 @@ document.addEventListener('click', event => {
     case 'previous-month': return changeMonth(-1);
     case 'next-month': return changeMonth(1);
     case 'day':
-      state.selectedDay = state.selectedDay === id ? '' : id;
+      state.fromDate = state.toDate = selectedOrderDay() === id ? '' : id;
       state.month = id.slice(0, 7);
       render();
       view.querySelector('[data-action="day"][data-id="' + id + '"]')?.focus();
       return;
-    case 'clear-day':
-      state.selectedDay = '';
+    case 'clear-dates':
+      state.fromDate = state.toDate = '';
       render();
-      byId('date-filter').focus();
+      byId('from-date').focus();
   }
 });
 dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
@@ -385,11 +401,12 @@ document.addEventListener('change', event => {
     state.status = target.value;
     byId('booking-results').innerHTML = bookingResults();
   }
-  if (target.id === 'date-filter' && target.validity.valid) {
-    state.selectedDay = target.value;
+  if (target.id === 'from-date' || target.id === 'to-date') {
+    if (!target.reportValidity()) return;
+    state[target.id === 'from-date' ? 'fromDate' : 'toDate'] = target.value;
     if (target.value) state.month = target.value.slice(0, 7);
     render();
-    byId('date-filter').focus();
+    byId(target.id).focus();
   }
   if (target.name === 'service_id') {
     const selectedService = getService(target.value);

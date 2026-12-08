@@ -90,7 +90,10 @@ select{appearance:none;padding-right:31px;background:#fff url("data:image/svg+xm
 select.compact{width:auto;min-height:38px;font-size:.85rem}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 .filters input{flex:1;min-width:150px}
-.filters select,.filters input[type=date]{width:auto}
+.filters select{width:auto}
+.date-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.date-filters input{display:block;min-width:0;margin-top:4px}
+.order-count{font-size:.85rem;margin-bottom:6px}
 .label-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:7px}
 .chip{font-size:.76rem;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--rose);color:var(--accent);display:inline-block}
 .chip.completed{background:#e5f0e8;color:#2e5945}
