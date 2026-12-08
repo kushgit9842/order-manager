@@ -47,6 +47,8 @@ export function createStudioServer(databasePath, workspace = parseWorkspace()) {
     '/': ['index.html', 'text/html'],
     '/app.js': ['app.js', 'text/javascript'],
     '/style.css': ['style.css', 'text/css'],
+    '/app-logo.png': ['app-logo.png', 'image/png'],
+    '/favicon.png': ['favicon.png', 'image/png'],
   };
   const server = createServer(async (incoming, outgoing) => {
     try {
@@ -60,7 +62,10 @@ export function createStudioServer(databasePath, workspace = parseWorkspace()) {
         const [file, type] = assets[url.pathname];
         const asset = new URL('../public/' + file, import.meta.url);
         response = existsSync(asset)
-          ? new Response(readFileSync(asset), { headers: { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store' } })
+          ? new Response(readFileSync(asset), { headers: {
+            'content-type': type.startsWith('text/') ? type + '; charset=utf-8' : type,
+            'cache-control': 'no-store',
+          } })
           : new Response('Not found', { status: 404 });
       } else response = new Response('Not found', { status: 404 });
       outgoing.writeHead(response.status, Object.fromEntries(response.headers));

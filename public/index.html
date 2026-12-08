@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#4c2030">
   <meta name="description" content="Manage orders, customer details, catalog items, and payments.">
   <title>Order Manager</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/app-logo.png">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -13,7 +15,7 @@
   <div class="shell">
     <aside class="sidebar">
       <a id="brand-link" class="brand" href="#overview" aria-label="Order Manager overview">
-        <span id="brand-mark" class="brand-mark" aria-hidden="true">O</span>
+        <img class="brand-mark" src="/app-logo.png" alt="" width="46" height="46">
         <span><strong id="brand-name">Order Manager</strong></span>
       </a>
       <nav id="navigation" aria-label="Main navigation"></nav>
@@ -21,7 +23,10 @@
     </aside>
     <main id="main">
       <header class="topbar">
-        <span id="breadcrumb">Overview</span>
+        <div class="topbar-heading">
+          <img class="mobile-brand-mark" src="/app-logo.png" alt="" width="34" height="34">
+          <span id="breadcrumb">Overview</span>
+        </div>
         <button id="new-order" class="primary" data-action="new-booking" hidden><span data-icon="plus"></span> New order</button>
       </header>
       <div id="view" class="view"><div class="panel loading" role="status">Loading orders…</div></div>

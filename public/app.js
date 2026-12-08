@@ -205,7 +205,6 @@ function render() {
   document.title = brand;
   byId('brand-name').textContent = brand;
   byId('brand-link').setAttribute('aria-label', brand + ' overview');
-  byId('brand-mark').textContent = brand[0].toUpperCase();
   byId('owner-avatar').textContent = owner[0].toUpperCase();
   byId('owner-name').textContent = owner;
   byId('breadcrumb').textContent = { overview: 'Overview', bookings: 'Orders', catalog: 'Catalog' }[state.page];

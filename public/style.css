@@ -25,8 +25,10 @@ svg{width:1.2rem;height:1.2rem;vertical-align:middle;flex:none}
 .shell{display:grid;grid-template-columns:234px minmax(0,1fr);min-height:100vh}
 .sidebar{position:sticky;top:0;height:100dvh;background:#fffaf9;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:31px 19px 20px;z-index:1}
 .brand{display:flex;align-items:center;gap:12px;padding:0 5px;margin-bottom:47px}
-.brand-mark,.avatar{display:grid;place-items:center;flex:none;border-radius:50%;font-family:var(--serif)}
-.brand-mark{width:46px;height:46px;background:var(--wine);color:#ffe5ed;font-style:italic;font-size:1.65rem}
+.avatar{display:grid;place-items:center;flex:none;border-radius:50%;font-family:var(--serif)}
+.brand-mark{display:block;flex:none}
+.topbar-heading{display:flex;align-items:center;gap:9px}
+.mobile-brand-mark{display:none}
 .brand small{font-size:.67rem;letter-spacing:.19em;font-weight:700;display:block}
 .brand strong{display:block;font:italic 1.65rem/.98 var(--serif);color:var(--wine)}
 .sidebar nav{display:grid;gap:5px}
@@ -140,6 +142,7 @@ textarea{min-height:80px;resize:vertical}
   .sidebar .brand,.account{display:none}.sidebar nav{grid-template-columns:repeat(3,1fr);gap:3px}
   .sidebar nav a{flex-direction:column;gap:3px;padding:6px 2px;font-size:.76rem}
   .topbar{height:64px;padding-inline:15px}.topbar .primary{padding-inline:10px}
+  .mobile-brand-mark{display:block;flex:none}
   .view{padding:16px 13px 90px;gap:18px}.hero{min-height:171px;padding:21px 17px;border-radius:14px}.hero::before{right:-270px}.hero::after{right:-150px}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:11px}.metric strong{font-size:1.5rem}
   .panel{padding:13px}.workspace{gap:13px}.section-head h2{font-size:1.43rem}.row-tail strong{font-size:.86rem}
