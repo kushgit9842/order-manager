@@ -62,10 +62,10 @@ async function saveBooking(q, body, existingId) {
   const venue = field(body, 'venue', 180);
   const notes = field(body, 'notes', 2000);
   const people = body.people ?? 1;
-  if (!Number.isInteger(people) || people < 1 || people > 99) throw new InputError('Enter 1 to 99 people.');
+  if (!Number.isInteger(people) || people < 1 || people > 99) throw new InputError('Enter a quantity from 1 to 99.');
   const price = money(body.price);
   const status = body.status ?? 'Confirmed';
-  if (!statuses.includes(status)) throw new InputError('Choose a valid booking status.');
+  if (!statuses.includes(status)) throw new InputError('Choose a valid order status.');
 
   const existing = existingId ? await q.get('SELECT * FROM bookings WHERE id=?', id) : null;
   if (existingId && !existing) throw new InputError('Order not found.', 404);
@@ -74,7 +74,7 @@ async function saveBooking(q, body, existingId) {
   if (!service || (!service.active && existing?.service_id !== serviceId)) throw new InputError('Choose an active catalog item.');
   const serviceName = existing?.service_id === serviceId ? existing.service_name : service.name;
   const skipWarning = body.allowConflict === true || status !== 'Confirmed';
-  const noConflict = `(? OR NOT EXISTS(SELECT 1 FROM bookings WHERE date=? AND time=? AND id<>? AND status='Confirmed'))`;
+  const noConflict = `(?=1 OR NOT EXISTS(SELECT 1 FROM bookings WHERE date=? AND time=? AND id<>? AND status='Confirmed'))`;
   const conflictParams = [Number(skipWarning), date, time, id];
   const fields = [name, phone, date, time, venue, people, notes, serviceId, serviceName, price, status];
 

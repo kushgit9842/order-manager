@@ -22,7 +22,10 @@
     <main id="main">
       <header class="topbar">
         <span id="breadcrumb">Overview</span>
-        <button class="primary" data-action="new-booking"><span data-icon="plus"></span> New order</button>
+        <div class="topbar-actions">
+          <button id="sign-out" class="secondary" data-action="sign-out" hidden>Sign out</button>
+          <button id="new-order" class="primary" data-action="new-booking" hidden><span data-icon="plus"></span> New order</button>
+        </div>
       </header>
       <div id="view" class="view"><div class="panel loading" role="status">Loading orders…</div></div>
     </main>

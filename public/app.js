@@ -53,6 +53,7 @@ const state = {
 };
 let toastTimer;
 let focusBeforeDialog;
+let signIn;
 
 function pageFromHash() {
   return navigation.find(([key]) => '#' + key === location.hash)?.[0] ?? 'overview';
@@ -68,6 +69,11 @@ async function request(path = '/api/studio', body) {
   const options = body === undefined ? {} : {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   };
+  if (signIn) {
+    const token = await signIn.account()?.getIdToken();
+    if (!token) throw new Error('Sign in to continue.');
+    options.headers = { ...options.headers, authorization: 'Bearer ' + token };
+  }
   const response = await fetch(path, options);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -195,11 +201,15 @@ function render() {
   byId('breadcrumb').textContent = { overview: 'Overview', bookings: 'Orders', catalog: 'Catalog' }[state.page];
   byId('navigation').innerHTML = navigation.map(([key, label, symbol]) =>
     `<a href="#${key}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`).join('');
+  byId('new-order').hidden = !state.data;
   if (!state.data) return;
   view.innerHTML = { overview, bookings: bookingPage, catalog: catalogPage }[state.page]();
 }
 async function load() {
-  state.data = await request();
+  const account = signIn?.account();
+  const data = await request();
+  if (account !== signIn?.account()) return;
+  state.data = data;
   render();
 }
 function notify(message) {
@@ -316,7 +326,8 @@ document.addEventListener('click', event => {
   if (!button) return;
   const { action, id, kind } = button.dataset;
   if (saving) return;
-  if (action === 'retry') return start();
+  if (action === 'retry') return signIn ? start() : initialize();
+  if (action === 'sign-in' || action === 'sign-out') return changeSignIn(button, action);
   if (!state.data) return;
   switch (action) {
     case 'new-booking':
@@ -450,12 +461,54 @@ dialog.addEventListener('submit', event => {
   submitForm(event.target);
 });
 
+function showLoadError(error) {
+  view.innerHTML = '<div class="panel">' + empty('Could not load orders', escape(error.message),
+    '<button class="secondary" data-action="retry">Try again</button>') + '</div>';
+}
+
 async function start() {
+  const account = signIn?.account();
   render();
   try { await load(); }
   catch (error) {
-    view.innerHTML = '<div class="panel">' + empty('Could not load orders', escape(error.message),
-      '<button class="secondary" data-action="retry">Try again</button>') + '</div>';
+    if (account === signIn?.account()) showLoadError(error);
   }
 }
-start();
+
+async function changeSignIn(button, action) {
+  button.disabled = true;
+  try {
+    if (action === 'sign-in') await signIn.signIn();
+    else await signIn.signOut();
+  } catch (error) {
+    const message = error.code === 'auth/unauthorized-domain'
+      ? 'Add this site to Firebase Authorized domains.'
+      : 'Sign-in could not change. Please try again.';
+    notify(message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function initialize() {
+  render();
+  try {
+    const response = await fetch('/api/config');
+    if (response.status === 401 || response.status === 404) return start();
+    const config = await response.json();
+    if (!response.ok || !config.firebase) throw new Error(config.error ?? 'Sign-in setup is incomplete.');
+    const { createSignIn } = await import('./auth.js');
+    signIn = createSignIn(config.firebase);
+    signIn.subscribe(account => {
+      state.data = null;
+      if (dialog.open) dialog.close();
+      byId('sign-out').hidden = !account;
+      if (account) return start();
+      render();
+      view.innerHTML = '<div class="panel">' + empty('Order Manager', 'Sign in to manage orders and customer records.',
+        '<button class="primary" data-action="sign-in">Continue with Google</button>') + '</div>';
+    });
+  } catch (error) { showLoadError(error); }
+}
+
+initialize();
