@@ -68,13 +68,16 @@ async function request(path = '/api/studio', body) {
   const options = body === undefined ? {} : {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   };
-  const response = await fetch(path, options);
-  const data = await response.json().catch(() => ({}));
+  const response = await fetch(path, options).catch(() => {
+    throw new Error('Connection interrupted. Please try again.');
+  });
+  const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = new Error(data.error ?? 'Unable to connect. Please try again.');
-    error.conflict = data.conflict;
+    const error = new Error(data?.error ?? 'Unable to connect. Please try again.');
+    error.conflict = data?.conflict;
     throw error;
   }
+  if (!data) throw new Error('The response was interrupted. Please try again.');
   return data;
 }
 
@@ -419,6 +422,7 @@ async function submitForm(form, allowConflict = false) {
     path = '/api/services' + (id ? '/' + id : '');
     body.price = cents(body.price);
     body.active = form.elements.active.checked;
+    if (!id) body.id = form.dataset.createId ??= crypto.randomUUID();
   }
   const notice = byId('form-notice');
   pendingConflict = undefined;
@@ -428,7 +432,11 @@ async function submitForm(form, allowConflict = false) {
   let result;
   try {
     result = await request(path, body);
+    if (type === 'service' && !result.service) {
+      throw new Error('Could not confirm the item was saved. Please try again.');
+    }
   } catch (error) {
+    result = undefined;
     notice.hidden = false;
     notice.classList.toggle('error', !error.conflict);
     notice.textContent = error.message;
@@ -445,13 +453,24 @@ async function submitForm(form, allowConflict = false) {
   }
   if (!result) return;
 
+  if (type === 'service') {
+    const service = result.service;
+    state.data.services = state.data.services.filter(item => item.id !== service.id);
+    state.data.services.push(service);
+    state.data.services.sort((first, second) =>
+      first.category.localeCompare(second.category) || first.name.localeCompare(second.name));
+    render();
+    dialog.close();
+    notify('Item saved');
+    return;
+  }
+
   saving = true;
   form.querySelectorAll('button').forEach(button => { button.disabled = true; });
   try {
     await load();
-    if (type === 'service') dialog.close();
-    else bookingDetails(getBooking(result.id ?? id));
-    notify({ booking: 'Order saved', payment: 'Payment saved', service: 'Item saved' }[type]);
+    bookingDetails(getBooking(result.id ?? id));
+    notify({ booking: 'Order saved', payment: 'Payment saved' }[type]);
   } catch {
     dialog.close();
     notify('Saved. Refresh to see the updated record.');

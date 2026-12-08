@@ -10,8 +10,16 @@ test('Vercel opens the existing database without initializing the database', asy
   const queries = [];
   const client = {
     release() {},
-    async query(sql) {
+    async query(sql, values) {
       queries.push(sql);
+      if (sql.startsWith('INSERT INTO services')) {
+        const [id, name, category, details, price, active] = values;
+        return { rows: [{ id, name, category, details, price, active }], rowCount: 1 };
+      }
+      if (sql.startsWith('UPDATE services')) {
+        const [name, category, details, price, active, id] = values;
+        return { rows: [{ id, name, category, details, price, active }], rowCount: 1 };
+      }
       return { rows: [], rowCount: 1 };
     },
   };
@@ -38,4 +46,15 @@ test('Vercel opens the existing database without initializing the database', asy
     body: JSON.stringify({ name: 'Sample service', category: 'General', price: 120000 }),
   }));
   assert.equal(item.status, 201);
+  const { id, service } = await item.json();
+  assert.equal(service.price, 120000);
+  const edit = await handler.fetch(new Request('https://example.test/api?route=services/' + id, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://example.test' },
+    body: JSON.stringify({ name: 'Updated service', category: 'General', price: 125050, active: false }),
+  }));
+  assert.equal(edit.status, 200);
+  assert.deepEqual((await edit.json()).service, {
+    id, name: 'Updated service', category: 'General', details: '', price: 125050, active: 0,
+  });
 });

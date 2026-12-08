@@ -42,7 +42,10 @@ test('order, collision override, payments, catalog snapshots, and database persi
     await send('/api/services/' + serviceId, { name: 'Standard package', category: 'General', price: 1_499_900, active: false });
     await send('/api/bookings', { ...booking, date: '2027-02-08' }, 400);
     await send('/api/bookings/' + id, { ...booking, notes: 'Order packed.', status: 'Completed' });
-    await send('/api/services', { name: 'Delivery', category: 'Fulfillment', price: 120_000, active: true }, 201);
+    const delivery = { id: crypto.randomUUID(), name: 'Delivery', category: 'Fulfillment', price: 120_000, active: true };
+    const created = await send('/api/services', delivery, 201);
+    assert.deepEqual(await send('/api/services', delivery), created);
+    await send('/api/services', { ...delivery, price: 130_000 }, 409);
     await send('/api/bookings', { ...booking, date: '2027-02-30' }, 400);
 
     database.close();

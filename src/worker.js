@@ -119,15 +119,21 @@ async function saveService(q, body, id) {
   const price = money(body.price);
   const active = body.active === false ? 0 : 1;
   if (id) {
-    const updated = await q.run('UPDATE services SET name=?,category=?,details=?,price=?,active=? WHERE id=?',
+    const service = await q.get('UPDATE services SET name=?,category=?,details=?,price=?,active=? WHERE id=? RETURNING *',
       name, category, details, price, active, id);
-    if (!updated) throw new InputError('Catalog item not found.', 404);
-    return json({ id });
+    if (!service) throw new InputError('Catalog item not found.', 404);
+    return json({ id, service });
   }
-  const newId = crypto.randomUUID();
-  await q.run('INSERT INTO services(id,name,category,details,price,active) VALUES (?,?,?,?,?,?)',
+  const newId = body.id === undefined ? crypto.randomUUID() : field(body, 'id', 80, true);
+  if (!idPattern.test(newId)) throw new InputError('Check the id field.');
+  const inserted = await q.get('INSERT INTO services(id,name,category,details,price,active) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING *',
     newId, name, category, details, price, active);
-  return json({ id: newId }, 201);
+  const service = inserted ?? await q.get('SELECT * FROM services WHERE id=?', newId);
+  if (!service || service.name !== name || service.category !== category || service.details !== details ||
+      service.price !== price || service.active !== active) {
+    throw new InputError('An item was already saved from this form. Close it, refresh the page, and edit the saved item.', 409);
+  }
+  return json({ id: newId, service }, inserted ? 201 : 200);
 }
 
 export async function api(request, db, profile) {
