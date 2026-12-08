@@ -130,7 +130,7 @@ async function saveService(q, body, id) {
   return json({ id: newId }, 201);
 }
 
-export async function api(request, db) {
+export async function api(request, db, profile) {
   const url = new URL(request.url);
   const [, , resource, id, action, extra] = url.pathname.split('/');
   if (extra || (id && !idPattern.test(id))) return json({ error: 'Not found.' }, 404);
@@ -142,7 +142,7 @@ export async function api(request, db) {
         q.all('SELECT * FROM bookings ORDER BY date,time,created_at'),
         q.all('SELECT * FROM payments ORDER BY date'),
       ]);
-      return json({ services, bookings, payments });
+      return json({ services, bookings, payments, profile });
     }
     if (request.method !== 'POST') return json({ error: 'Not found.' }, 404);
     const origin = request.headers.get('origin');

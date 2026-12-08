@@ -1,43 +1,49 @@
 # Order Manager
 
-A private workspace for managing orders, customer contact details, catalog items, and payments. The online version uses Netlify Functions, Neon PostgreSQL, and Firebase Google sign-in. The local version uses Node's built-in SQLite.
+A workspace for managing orders, customer contact details, catalog items, and payments. The hosted app uses Vercel Functions and an existing Neon PostgreSQL database. Local review uses SQLite on loopback.
 
-## Run locally
+## Review locally
 
-Requires Node.js 24 or later. From this folder, run:
+Requires Node.js 24 or later. From this folder:
 
 ```sh
+npm install
 npm start
 ```
 
-Open http://127.0.0.1:4173. The server listens on loopback and saves data in `.data/studio.sqlite`. Add a catalog item to create a new order. Order dates use Indian Standard Time and amounts are stored in whole paise. Payments are recorded manually.
+Open http://127.0.0.1:4173. For an isolated review database, run `STUDIO_DB_PATH=.data/review.sqlite npm start`. The local preview opens directly and saves records to the selected SQLite file.
 
-## Deploy on Netlify Free
+An optional `.data/workspace.json` supplies the local branding and starter catalog. The `.data/` directory is ignored by Git. The catalog uses stable IDs to insert each starter item once, so later app edits to names and prices are retained.
 
-1. Create a **Neon Free** project. Open its **SQL Editor**, choose the intended production branch and database, and run [the schema](migrations/0001_studio.sql) once in an empty database. Under **Connect**, copy the pooled PostgreSQL connection string.
-2. Create a **Firebase Spark** project. Register a **Web** app in Project settings and enable **Google** under **Authentication → Sign-in method**.
-3. In Netlify, select **Add new project → Import an existing project → GitHub** and select the repository. Use branch `main` and the repository root. The checked-in [Netlify configuration](netlify.toml) sets the publish directory to `public` and the functions directory to `netlify/functions`. Leave the build command empty.
-4. Add the following variables in the deploy setup if it offers them. Otherwise, deploy once, add the variables under **Project configuration → Environment variables**, then redeploy. Make the variables available to **Functions** at runtime.
+The workspace configuration uses this shape:
 
-   | Variable | Value |
-   | --- | --- |
-   | `DATABASE_URL` | Pooled connection string from Neon **Connect**. Keep this out of the repository. |
-   | `OWNER_EMAIL` | Exact Google account email authorized to access the workspace. |
-   | `FIREBASE_WEB_CONFIG` | Firebase's web app configuration as JSON with these four keys. Take the values from **Project settings → Your apps**. |
+```json
+{
+  "brand": "Example Workspace",
+  "owner": "Owner",
+  "greeting": "Order overview",
+  "catalogNotes": [],
+  "catalog": [
+    { "id": "starter-01", "category": "General", "name": "Sample item", "price": 10000 }
+  ]
+}
+```
 
-   Example JSON structure for `FIREBASE_WEB_CONFIG`:
+Prices use whole paise. Dates use Indian Standard Time. Payments are recorded manually.
 
-   ```json
-   {"apiKey":"YOUR_WEB_API_KEY","authDomain":"YOUR_PROJECT.firebaseapp.com","projectId":"YOUR_PROJECT","appId":"YOUR_WEB_APP_ID"}
-   ```
+## Host a personal preview on Vercel
 
-5. In Firebase, open **Authentication → Settings → Authorized domains** and add the final Netlify hostname, such as `order-manager-example.netlify.app`. Use the hostname alone. Use the provided Netlify URL on the Free plan.
-6. Open the HTTPS link with the approved Google account. Create a sample catalog item and order, then reopen the order on a second device. Try an unapproved account and verify that it has no access to order data.
+1. Run `npx vercel login` and `npx vercel link` from this folder. Create or link a personal Vercel project. The [Vercel configuration](vercel.json) serves `public` and routes API requests to the Node.js function.
+2. In **Settings → Deployment Protection**, enable **Vercel Authentication** with **Standard Protection** or **All Deployments**. This restricts the preview to authorized Vercel users. The app itself opens directly.
+3. In **Settings → Environment Variables**, set `DATABASE_URL` for **Preview** to the same Neon connection string used by the existing deployment. To display the local branding, optionally set `WORKSPACE_PROFILE` for **Preview** to the contents of `.data/workspace.json`.
+4. Run `npx vercel` from this folder to deploy the local files as a Preview. Open the URL and verify that Overview and Catalog show the existing records.
 
-The SQLite database is local to your computer. The deployed PostgreSQL database starts empty. Import existing records explicitly if you want them online.
+The app expects the existing Neon database to contain the `services`, `bookings`, and `payments` tables. Deployment runs no migrations or catalog imports. Opening the app reads existing records. Saving an order, payment, or catalog edit writes to that database.
 
-[Netlify project import](https://docs.netlify.com/manage/projects/add-new-project/) · [Netlify environment variables](https://docs.netlify.com/build/functions/environment-variables/) · [Neon console](https://neon.com/docs/get-started/signing-up) · [Firebase Google sign-in](https://firebase.google.com/docs/auth/web/google-signin)
+Firebase sign-in source is saved in `inactive/firebase/` for future use. Vercel uploads exclude this directory and the local workspace configuration.
+
+[Vercel CLI deployments](https://vercel.com/docs/cli/deploy) · [Deployment protection](https://vercel.com/docs/deployment-protection) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
 
 ## Verify
 
-Run `npm test` to exercise order creation, conflicts, payments, and authorization against the local implementation.
+Run `npm test` to check order creation, scheduling conflicts, payments, and authentication.

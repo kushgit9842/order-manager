@@ -2,10 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import pg from 'pg';
 import { withPostgres } from '../../src/postgres.js';
 import { api } from '../../src/worker.js';
-
-export const config = {
-  path: ['/api/config', '/api/studio', '/api/bookings', '/api/bookings/:id', '/api/bookings/:id/payment', '/api/services', '/api/services/:id'],
-};
+import { parseWorkspace } from '../../src/workspace.js';
 
 const signingKeys = createRemoteJWKSet(
   new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
@@ -28,7 +25,8 @@ function settings(env) {
       !owner || !env.DATABASE_URL || env.FIREBASE_AUTH_EMULATOR_HOST) {
     throw new Error('Production settings are incomplete.');
   }
-  return { firebase, owner, connectionString: env.DATABASE_URL };
+  const { profile } = parseWorkspace(env.WORKSPACE_PROFILE);
+  return { firebase, owner, profile, connectionString: env.DATABASE_URL };
 }
 
 async function verifyToken(token, projectId) {
@@ -48,14 +46,23 @@ async function verifyToken(token, projectId) {
   return payload;
 }
 
-export default async function orders(request) {
+async function orders(request) {
+  const url = new URL(request.url);
+  if (url.pathname === '/api' || url.pathname === '/api/') {
+    const route = url.searchParams.get('route') ?? '';
+    if (!/^(?:config|studio|services(?:\/[a-z0-9-]+)?|bookings(?:\/[a-z0-9-]+(?:\/payment)?)?)$/i.test(route)) {
+      return reply({ error: 'Not found.' }, 404);
+    }
+    url.pathname = '/api/' + route;
+    url.search = '';
+    request = new Request(url, request);
+  }
   let options;
   try {
     options = settings(process.env);
   } catch {
     return reply({ error: 'The online workspace is still being configured.' }, 503);
   }
-  const url = new URL(request.url);
   if (url.pathname === '/api/config') {
     return request.method === 'GET' ? reply({ firebase: options.firebase }) : reply({ error: 'Method not allowed.' }, 405);
   }
@@ -77,9 +84,11 @@ export default async function orders(request) {
     pool.on('error', error => console.error('Idle database connection failed', error.code ?? error.name));
   }
   try {
-    return await withPostgres(pool, request.method === 'POST', db => api(request, db));
+    return await withPostgres(pool, request.method === 'POST', db => api(request, db, options.profile));
   } catch (error) {
     console.error('Order database operation failed', error.code ?? error.name);
     return reply({ error: 'Could not reach the order database. Please try again.' }, 503);
   }
 }
+
+export default { fetch: orders };

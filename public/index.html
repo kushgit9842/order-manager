@@ -12,20 +12,17 @@
 <body>
   <div class="shell">
     <aside class="sidebar">
-      <a class="brand" href="#overview" aria-label="Order Manager overview">
-        <span class="brand-mark" aria-hidden="true">O</span>
-        <span><strong>Order Manager</strong></span>
+      <a id="brand-link" class="brand" href="#overview" aria-label="Order Manager overview">
+        <span id="brand-mark" class="brand-mark" aria-hidden="true">O</span>
+        <span><strong id="brand-name">Order Manager</strong></span>
       </a>
       <nav id="navigation" aria-label="Main navigation"></nav>
-      <div class="account"><span class="avatar">O</span><span><strong>Owner</strong></span></div>
+      <div class="account"><span id="owner-avatar" class="avatar">O</span><span><strong id="owner-name">Owner</strong></span></div>
     </aside>
     <main id="main">
       <header class="topbar">
         <span id="breadcrumb">Overview</span>
-        <div class="topbar-actions">
-          <button id="sign-out" class="secondary" data-action="sign-out" hidden>Sign out</button>
-          <button id="new-order" class="primary" data-action="new-booking" hidden><span data-icon="plus"></span> New order</button>
-        </div>
+        <button id="new-order" class="primary" data-action="new-booking" hidden><span data-icon="plus"></span> New order</button>
       </header>
       <div id="view" class="view"><div class="panel loading" role="status">Loading orders…</div></div>
     </main>

@@ -53,7 +53,6 @@ const state = {
 };
 let toastTimer;
 let focusBeforeDialog;
-let signIn;
 
 function pageFromHash() {
   return navigation.find(([key]) => '#' + key === location.hash)?.[0] ?? 'overview';
@@ -69,11 +68,6 @@ async function request(path = '/api/studio', body) {
   const options = body === undefined ? {} : {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   };
-  if (signIn) {
-    const token = await signIn.account()?.getIdToken();
-    if (!token) throw new Error('Sign in to continue.');
-    options.headers = { ...options.headers, authorization: 'Bearer ' + token };
-  }
   const response = await fetch(path, options);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -111,7 +105,7 @@ function overview() {
   const due = periodOrders.filter(booking => booking.status !== 'Cancelled');
   return `<section class="hero"><div class="hero-content">
     <div class="hero-date">${formatDate(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-    <h1>Order overview</h1><p>${today.length === 0 ? 'Your calendar is clear today.' :
+    <h1>${escape(state.data.profile?.greeting ?? 'Order overview')}</h1><p>${today.length === 0 ? 'Your calendar is clear today.' :
       'You have ' + today.length + (today.length === 1 ? ' order' : ' orders') + ' today.'}</p></div></section>
     <section class="overview" aria-labelledby="summary-heading">
       <div class="section-head"><h2 id="summary-heading">Order summary</h2>
@@ -185,6 +179,7 @@ function bookingPage() {
 }
 function catalogPage() {
   const services = state.data.services;
+  const notes = state.data.profile?.catalogNotes ?? [];
   const categories = [...new Set(services.map(service => service.category))];
   return `<div class="page-head"><div><h1>Catalog</h1><p>Manage the items and prices available for orders.</p></div>
     <button class="secondary" data-action="new-service">${icon('plus')} Add item</button></div>
@@ -195,9 +190,21 @@ function catalogPage() {
       ${service.details ? '<p>' + escape(service.details) + '</p>' : ''}
       <button class="secondary" data-action="edit-service" data-id="${escape(service.id)}">Edit item</button></article>`).join('')}
     </div></section>`).join('')}
-    ${services.length ? '' : '<section class="panel">' + empty('No catalog items', 'Add an item to start taking orders.') + '</section>'}`;
+    ${services.length ? '' : '<section class="panel">' + empty('No catalog items', 'Add an item to start taking orders.') + '</section>'}
+    ${notes.length ? `<section class="panel catalog-notes">
+      <div class="panel-head"><h2>Catalog notes</h2></div>
+      ${notes.map(note => '<p>' + escape(note) + '</p>').join('')}
+    </section>` : ''}`;
 }
 function render() {
+  const brand = state.data?.profile?.brand ?? 'Order Manager';
+  const owner = state.data?.profile?.owner ?? 'Owner';
+  document.title = brand;
+  byId('brand-name').textContent = brand;
+  byId('brand-link').setAttribute('aria-label', brand + ' overview');
+  byId('brand-mark').textContent = brand[0].toUpperCase();
+  byId('owner-avatar').textContent = owner[0].toUpperCase();
+  byId('owner-name').textContent = owner;
   byId('breadcrumb').textContent = { overview: 'Overview', bookings: 'Orders', catalog: 'Catalog' }[state.page];
   byId('navigation').innerHTML = navigation.map(([key, label, symbol]) =>
     `<a href="#${key}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`).join('');
@@ -206,10 +213,7 @@ function render() {
   view.innerHTML = { overview, bookings: bookingPage, catalog: catalogPage }[state.page]();
 }
 async function load() {
-  const account = signIn?.account();
-  const data = await request();
-  if (account !== signIn?.account()) return;
-  state.data = data;
+  state.data = await request();
   render();
 }
 function notify(message) {
@@ -326,8 +330,7 @@ document.addEventListener('click', event => {
   if (!button) return;
   const { action, id, kind } = button.dataset;
   if (saving) return;
-  if (action === 'retry') return signIn ? start() : initialize();
-  if (action === 'sign-in' || action === 'sign-out') return changeSignIn(button, action);
+  if (action === 'retry') return start();
   if (!state.data) return;
   switch (action) {
     case 'new-booking':
@@ -467,48 +470,9 @@ function showLoadError(error) {
 }
 
 async function start() {
-  const account = signIn?.account();
   render();
   try { await load(); }
-  catch (error) {
-    if (account === signIn?.account()) showLoadError(error);
-  }
+  catch (error) { showLoadError(error); }
 }
 
-async function changeSignIn(button, action) {
-  button.disabled = true;
-  try {
-    if (action === 'sign-in') await signIn.signIn();
-    else await signIn.signOut();
-  } catch (error) {
-    const message = error.code === 'auth/unauthorized-domain'
-      ? 'Add this site to Firebase Authorized domains.'
-      : 'Sign-in could not change. Please try again.';
-    notify(message);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function initialize() {
-  render();
-  try {
-    const response = await fetch('/api/config');
-    if (response.status === 401 || response.status === 404) return start();
-    const config = await response.json();
-    if (!response.ok || !config.firebase) throw new Error(config.error ?? 'Sign-in setup is incomplete.');
-    const { createSignIn } = await import('./auth.js');
-    signIn = createSignIn(config.firebase);
-    signIn.subscribe(account => {
-      state.data = null;
-      if (dialog.open) dialog.close();
-      byId('sign-out').hidden = !account;
-      if (account) return start();
-      render();
-      view.innerHTML = '<div class="panel">' + empty('Order Manager', 'Sign in to manage orders and customer records.',
-        '<button class="primary" data-action="sign-in">Continue with Google</button>') + '</div>';
-    });
-  } catch (error) { showLoadError(error); }
-}
-
-initialize();
+start();
