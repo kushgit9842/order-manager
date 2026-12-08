@@ -1,5 +1,4 @@
-import { getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import pg from 'pg';
 import { withPostgres } from '../../src/postgres.js';
 import { api } from '../../src/worker.js';
@@ -8,6 +7,9 @@ export const config = {
   path: ['/api/config', '/api/studio', '/api/bookings', '/api/bookings/:id', '/api/bookings/:id/payment', '/api/services', '/api/services/:id'],
 };
 
+const signingKeys = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
+);
 const firebaseFields = ['apiKey', 'authDomain', 'projectId', 'appId'];
 let pool;
 
@@ -29,10 +31,21 @@ function settings(env) {
   return { firebase, owner, connectionString: env.DATABASE_URL };
 }
 
-function verifyToken(token, projectId) {
-  const name = 'order-manager-' + projectId;
-  const app = getApps().find(candidate => candidate.name === name) ?? initializeApp({ projectId }, name);
-  return getAuth(app).verifyIdToken(token);
+async function verifyToken(token, projectId) {
+  const { payload, protectedHeader } = await jwtVerify(token, signingKeys, {
+    algorithms: ['RS256'],
+    audience: projectId,
+    issuer: 'https://securetoken.google.com/' + projectId,
+    requiredClaims: ['exp', 'iat', 'sub', 'auth_time'],
+  });
+  const now = Math.floor(Date.now() / 1000);
+  if (typeof protectedHeader.kid !== 'string' || payload.aud !== projectId ||
+      typeof payload.sub !== 'string' || !payload.sub || payload.sub.length > 128 ||
+      !Number.isFinite(payload.iat) || payload.iat > now ||
+      !Number.isFinite(payload.auth_time) || payload.auth_time > now) {
+    throw new Error('Invalid Firebase ID token claims.');
+  }
+  return payload;
 }
 
 export default async function orders(request) {
