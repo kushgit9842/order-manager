@@ -92,7 +92,9 @@ select.compact{width:auto;min-height:38px;font-size:.85rem}
 .filters input{flex:1;min-width:150px}
 .filters select{width:auto}
 .date-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.date-filters input{display:block;min-width:0;margin-top:4px}
+.date-filters label{min-width:0;color:var(--muted);font-size:.85rem;font-weight:650}
+.date-filters input{display:block;width:100%;min-width:0;margin-top:4px;font-size:1rem;font-weight:400}
+.date-filters input::-webkit-date-and-time-value{text-align:left}
 .order-count{font-size:.85rem;margin-bottom:6px}
 .label-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:7px}
 .chip{font-size:.76rem;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--rose);color:var(--accent);display:inline-block}
@@ -146,6 +148,7 @@ textarea{min-height:80px;resize:vertical}
   .sidebar nav a{flex-direction:column;gap:3px;padding:6px 2px;font-size:.76rem}
   .topbar{height:64px;padding-inline:15px}.topbar .primary{padding-inline:10px}
   .mobile-brand-mark{display:block;flex:none}
+  .date-filters{grid-template-columns:minmax(0,1fr);gap:8px}
   .view{padding:16px 13px 90px;gap:18px}.hero{min-height:171px;padding:21px 17px;border-radius:14px}.hero::before{right:-270px}.hero::after{right:-150px}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:11px}.metric strong{font-size:1.5rem}
   .panel{padding:13px}.workspace{gap:13px}.section-head h2{font-size:1.43rem}.row-tail strong{font-size:.86rem}
