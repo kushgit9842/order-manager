@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4c2030">
+  <meta name="description" content="Manage orders, customer details, catalog items, and payments.">
+  <title>Order Manager</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Order Manager overview">
+        <span class="brand-mark" aria-hidden="true">O</span>
+        <span><strong>Order Manager</strong></span>
+      </a>
+      <nav id="navigation" aria-label="Main navigation"></nav>
+      <div class="account"><span class="avatar">O</span><span><strong>Owner</strong></span></div>
+    </aside>
+    <main id="main">
+      <header class="topbar">
+        <span id="breadcrumb">Overview</span>
+        <button class="primary" data-action="new-booking"><span data-icon="plus"></span> New order</button>
+      </header>
+      <div id="view" class="view"><div class="panel loading" role="status">Loading orders…</div></div>
+    </main>
+  </div>
+  <dialog id="dialog"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

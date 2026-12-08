@@ -1,0 +1,1 @@
+{"name":"order-manager","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"dev":"node --watch src/local.js","start":"node src/local.js","test":"node --test"}}
